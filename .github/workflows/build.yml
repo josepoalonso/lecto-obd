@@ -1,38 +1,26 @@
-name: Build APK
-on: [workflow_dispatch]
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
 
-      - name: Instalar dependencias del sistema
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake curl
+      - name: Compilar con Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          command: buildozer android debug
+          buildozer_version: stable
 
-      - name: Instalar Buildozer
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install --user buildozer setuptools cython==0.29.34
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: Compilar APK
-        run: |
-          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_ROOT/cmdline-tools"
-          curl -fSL "https://google.com" -o /tmp/cmdline-tools.zip
-          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-unpack
-          mv /tmp/cmdline-unpack/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
-          mkdir -p "$SDK_ROOT/tools"
-          ln -s "$SDK_ROOT/cmdline-tools/latest/bin" "$SDK_ROOT/tools/bin"
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;35.0.0"
-          buildozer -v android debug
-
-      - name: Subir APK
+      - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: apk-debug
-          path: bin/*.apk
+          name: package
+          path: ${{ steps.buildozer.outputs.filename }}

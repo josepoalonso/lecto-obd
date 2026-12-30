@@ -20,6 +20,8 @@ jobs:
 
       - name: Compilar APK
         run: |
+                    python3 -c 'import glob, pathlib; p = glob.glob("/home/runner/.local/lib/python*/site-packages/buildozer/targets/android.py")[0]; t = pathlib.Path(p).read_text(); pathlib.Path(p).write_text(t.replace(".replace(\"-rc\", \"rc\")", "").replace("rc", "-rc") if ".replace(\"-rc\", \"rc\")" in t else t)'
+          sed -i 's/str(latest_build_tool)/str(latest_build_tool).replace("rc", "-rc")/g' /home/runner/.local/lib/python*/site-packages/buildozer/targets/android.py
           buildozer -v android debug
 
       - name: Subir APK

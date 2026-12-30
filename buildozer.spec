@@ -1,4 +1,3 @@
-ini
 [app]
 title = Lector OBD
 package.name = lectorobd
